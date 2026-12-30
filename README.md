@@ -6,7 +6,7 @@ A prototype that helps hospitals find safe blood sources faster: stock first, th
 Live demo: https://karuna-kumar.github.io/smart-blood-network/
 
 ## Features
-Blood search, hospital request and verification, donor alerts, request dashboard.
+Blood search, hospital request and verification, donor alerts, request dashboard, map with distances, urgency levels, call assistant with read-aloud.
 
 ## Try it
 Raise a B- request for 6 units, verify it on the Dashboard, alert donors, accept, then confirm issue.

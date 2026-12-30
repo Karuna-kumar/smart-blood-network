@@ -4,24 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Smart Blood Availability Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-:root{--red:#a3132f;--ink:#17202e;--bg:#f4f7fa;--card:#fff;--line:#d5dde6}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-header{background:var(--red);color:#fff;padding:14px 16px}header b{font-size:1.15rem}
+:root{--red:#d90429;--ink:#2b0a12;--bg:#fff1f2;--card:#fff;--line:#ffc2c9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+header{background:linear-gradient(120deg,#ff1f3d,#b0002a 60%,#6a0020);color:#fff;padding:14px 16px}header b{font-size:1.15rem}
 nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 nav a{color:#fff;text-decoration:none;padding:6px 12px;border:1px solid #ffffff66;border-radius:6px}
 nav a.on{background:#fff;color:var(--red)}
 main{max-width:760px;margin:auto;padding:20px 16px}
-h1{font-size:2rem;line-height:1.15}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin:10px 0}
+h1{font-weight:900;color:#b0002a;font-size:2.3rem;line-height:1.15}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--red);border-radius:14px;padding:14px;margin:10px 0}
 label{display:block;margin:10px 0}select,input{display:block;width:100%;padding:10px;font:inherit;border:1px solid var(--line);border-radius:6px}
-button,.btn{display:inline-block;background:var(--red);color:#fff;border:0;border-radius:6px;padding:10px 16px;font:inherit;cursor:pointer;text-decoration:none;margin-top:6px}
+button,.btn{display:inline-block;background:var(--red);color:#fff;border:0;border-radius:999px;font-weight:700;padding:10px 18px;font:inherit;cursor:pointer;text-decoration:none;margin-top:6px}
 .note{font-size:.85rem;color:#56657a}
+#map{height:280px;border-radius:14px;margin:10px 0}.Critical{background:#ffd6da;animation:p 1.4s infinite alternate}@keyframes p{to{box-shadow:0 0 0 4px #ff1f3d66}}@media(prefers-reduced-motion:reduce){.Critical{animation:none}}
 </style>
 </head>
 <body>
 <header><b>Smart Blood Availability Network</b>
-<nav><a href="#home">Home</a><a href="#search">Search blood</a><a href="#request">Hospital request</a><a href="#donors">Donor alerts</a><a href="#dash">Dashboard</a></nav></header>
+<nav><a href="#home">Home</a><a href="#search">Search blood</a><a href="#request">Hospital request</a><a href="#donors">Donor alerts</a><a href="#dash">Dashboard</a><a href="#call">Call assistant</a></nav></header>
 <main id="app"></main>
 <main class="note">Prototype with sample data. Not for real emergencies. In an emergency, contact your hospital or a licensed blood bank. <button id="reset">Reset demo</button></main>
 <script>
@@ -38,6 +42,13 @@ function fits(d,p,c){
   if(c==="Whole blood") return a(d)===a(p)&&rh;
   return red&&rh;
 }
+// Sample banks are placed around your position (or a default point)
+let me=[17.69,83.22], real=false;
+const offs=[[.018,.012],[-.04,.035],[.055,-.06]];
+const pos=i=>[me[0]+offs[i][0],me[1]+offs[i][1]];
+function km(a,b){const t=Math.PI/180,x=(b[1]-a[1])*t*Math.cos((a[0]+b[0])*t/2),y=(b[0]-a[0])*t;return +(Math.hypot(x,y)*6371).toFixed(1)}
+banks.forEach((b,i)=>b[1]=km(me,pos(i)));
+const levels=["Critical","Urgent","Planned"];
 let reqs=[];
 try{reqs=JSON.parse(localStorage.getItem("sban"))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem("sban",JSON.stringify(reqs))}catch(e){}};
@@ -49,32 +60,44 @@ const total=r=>matches(r.g,r.c).reduce((t,m)=>t+m.u,0);
 
 const pages={
 home:()=>`<h1>Find safe blood faster in an emergency</h1><p>Families often call one place after another. SBAN checks blood bank stock first, then alerts compatible nearby donors, and tracks the request until it is closed.</p><a class="btn" href="#request">Request blood</a> <a class="btn" href="#search">Search stock</a><div class="card">Donated blood is tested and cross-matched at a licensed centre. It never goes directly to a patient.</div>`,
-search:()=>`<h2>Search blood</h2><form id="find">${fields("B-",C[0])}<button>Search</button></form><div id="out"></div>`,
-request:()=>`<h2>Hospital request</h2><form id="new">${fields("B-",C[0])}<label>Units<input name="u" type="number" min="1" max="20" value="2" required></label><button>Raise request</button></form>`,
+search:()=>`<h2>Search blood</h2><form id="find">${fields("B-",C[0])}<button>Search</button> <button type="button" data-a="loc">Use my location</button></form><p class="note">${real?"Distances are from your location.":"Distances are from a default point."} Bank positions are samples; distance is straight-line.</p><div id="map"></div><div id="out"></div>`,
+request:()=>`<h2>Hospital request</h2><form id="new">${fields("B-",C[0])}<label>Units<input name="u" type="number" min="1" max="20" value="2" required></label><label>Urgency<select name="l">${opts(levels,"Urgent")}</select></label><button>Raise request</button></form>`,
 donors:()=>{const list=reqs.filter(r=>r.status==="Donors alerted");
-  return `<h2>Donor alerts</h2>`+(list.map(r=>`<div class="card"><b>Urgent: ${r.g} ${r.c.toLowerCase()} needed (REQ-${r.id})</b>${donors.filter(d=>fits(d[1],r.g,r.c)&&d[3]>=120&&!r.acc.includes(d[0])).sort((a,b)=>a[2]-b[2]).map(d=>`<p>${d[0]}, ${d[1]}, ${d[2]} km <button data-a="accept" data-id="${r.id}" data-d="${d[0]}">Accept</button></p>`).join("")||"<p>No more likely eligible donors in the sample list.</p>"}</div>`).join("")||"<p>No active alerts. Raise and verify a request that bank stock cannot cover.</p>")},
-dash:()=>`<h2>Dashboard</h2>`+(reqs.map(r=>{
+  return `<h2>Donor alerts</h2>`+(list.map(r=>`<div class="card"><b>${r.l||"Urgent"}: ${r.g} ${r.c.toLowerCase()} needed (REQ-${r.id})</b>${donors.filter(d=>fits(d[1],r.g,r.c)&&d[3]>=120&&!r.acc.includes(d[0])).sort((a,b)=>a[2]-b[2]).map(d=>`<p>${d[0]}, ${d[1]}, ${d[2]} km <button data-a="accept" data-id="${r.id}" data-d="${d[0]}">Accept</button> <a href="#call">Call script</a></p>`).join("")||"<p>No more likely eligible donors in the sample list.</p>"}</div>`).join("")||"<p>No active alerts. Raise and verify a request that bank stock cannot cover.</p>")},
+dash:()=>`<h2>Dashboard</h2>`+([...reqs].sort((x,y)=>levels.indexOf(x.l||"Urgent")-levels.indexOf(y.l||"Urgent")).map(r=>{
   const have=total(r)+r.acc.length, b=(a,t)=>`<button data-a="${a}" data-id="${r.id}">${t}</button>`;
   let next="";
   if(r.status==="Raised") next=b("verify","Verify request");
   else if(r.status!=="Fulfilled") next=have>=r.u?b("done","Confirm tested and issued"):r.status==="Verified"?b("alert","Alert donors"):`<a href="#donors">Waiting for donors</a>`;
-  return `<div class="card"><b>REQ-${r.id}: ${r.u} unit(s) ${r.g} ${r.c.toLowerCase()}</b><br>Status: ${r.status}<br>${r.status==="Fulfilled"?"Closed. Alerts stopped.":`Bank units: ${total(r)}. Donors accepted: ${r.acc.length}.`}<br>${next}</div>`}).join("")||"<p>No requests yet. <a href='#request'>Raise one</a>.</p>")
+  return `<div class="card ${r.status==="Fulfilled"?"":r.l}"><b>${r.l||"Urgent"} REQ-${r.id}: ${r.u} unit(s) ${r.g} ${r.c.toLowerCase()}</b><br>Status: ${r.status}<br>${r.status==="Fulfilled"?"Closed. Alerts stopped.":`Bank units: ${total(r)}. Donors accepted: ${r.acc.length}.`}<br>${next}</div>`}).join("")||"<p>No requests yet. <a href='#request'>Raise one</a>.</p>"),
+call:()=>{const q=reqs.filter(r=>r.status!=="Fulfilled").sort((x,y)=>levels.indexOf(x.l)-levels.indexOf(y.l))[0];
+  return `<h2>Call assistant</h2><div class="card"><b>Real emergency?</b><br><a class="btn" href="tel:108">Call 108 ambulance</a> <a class="btn" href="tel:112">Call 112 emergency</a></div><div class="card"><b>What to say to a bank or donor</b><p id="script">${q?`This is an ${(q.l||"Urgent").toLowerCase()} request. We need ${q.u} unit(s) of ${q.g} ${q.c.toLowerCase()}, request REQ-${q.id}. Can you help today?`:"Raise a request first, and your call script will appear here."}</p><button data-a="speak">Read aloud</button></div>`}
 };
+function drawMap(){
+  if(!window.L)return;
+  const m=L.map("map").setView(me,12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors"}).addTo(m);
+  L.circleMarker(me,{color:"#1d4ed8"}).addTo(m).bindPopup(real?"You":"Default point");
+  banks.forEach((b,i)=>L.circleMarker(pos(i),{color:"#d90429",radius:10}).addTo(m).bindPopup(`${b[0]}, ${b[1]} km`));
+}
 function show(){
   const p=location.hash.slice(1) in pages?location.hash.slice(1):"home";
   app.innerHTML=pages[p]();
+  if(p==="search")drawMap();
   document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#"+p));
 }
 app.onsubmit=e=>{
   e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
   if(e.target.id==="find"){
-    out.innerHTML=matches(f.g,f.c).sort((a,b)=>a.km-b.km).map(m=>`<div class="card"><b>${m.n}</b>, ${m.km} km<br>${m.u} unit(s) of ${m.d} (sample data)</div>`).join("")||"<p>No compatible stock. <a href='#request'>Raise a request</a> to alert donors.</p>";
+    out.innerHTML=matches(f.g,f.c).sort((a,b)=>a.km-b.km).map(m=>`<div class="card"><b>${m.n}</b>, ${m.km} km<br>${m.u} unit(s) of ${m.d} (sample data)<br><a href="https://www.google.com/maps/dir/?api=1&destination=${pos(banks.findIndex(b=>b[0]===m.n))}" target="_blank">Directions (sample location)</a></div>`).join("")||"<p>No compatible stock. <a href='#request'>Raise a request</a> to alert donors.</p>";
   }else{
-    reqs.unshift({id:Date.now()%100000,g:f.g,c:f.c,u:+f.u,status:"Raised",acc:[]});save();location.hash="dash";
+    reqs.unshift({id:Date.now()%100000,g:f.g,c:f.c,u:+f.u,l:f.l,status:"Raised",acc:[]});save();location.hash="dash";
   }
 };
 app.onclick=e=>{
   const {a,id,d}=e.target.dataset;if(!a)return;
+  if(a==="speak"){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(script.textContent));return}
+  if(a==="loc"){navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];real=true;banks.forEach((b,i)=>b[1]=km(me,pos(i)));show()},()=>alert("Location not available. Allow location access and try again."));return}
   const r=reqs.find(x=>x.id==id);
   if(a==="verify")r.status="Verified";
   if(a==="alert")r.status="Donors alerted";
