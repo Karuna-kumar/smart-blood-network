@@ -28,3 +28,7 @@ if (user) {
     location.reload();
   };
 }
+style.textContent += `
+#login form{background:linear-gradient(145deg,#d90429,#4a0010);border:1px solid #ff6b7a;color:#fff;box-shadow:0 0 40px #ff1f3d66}
+#login input,#login select{background:#fff;color:#111}
+#login button{background:#fff;color:#b0002a;width:100%}`;
