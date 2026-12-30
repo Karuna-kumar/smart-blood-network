@@ -9,26 +9,3 @@ body::before{content:"";position:fixed;inset:-50%;z-index:-1;opacity:.3;backgrou
 #login form{width:100%;max-width:340px}`;
 document.head.append(style);
 
-let user = sessionStorage.getItem("user");
-if (user) {
-  const out = document.createElement("button");
-  out.textContent = "Log out (" + user + ")";
-  out.onclick = () => { sessionStorage.removeItem("user"); location.reload(); };
-  document.querySelector("header").append(out);
-} else {
-  document.body.insertAdjacentHTML("beforeend", `<div id="login"><form class="card">
-  <h2>Log in</h2>
-  <label>Name<input name="n" required></label>
-  <label>Role<select><option>Hospital</option><option>Donor</option><option>Blood bank</option></select></label>
-  <label>OTP (demo code: 123456)<input name="o" inputmode="numeric" pattern="123456" required></label>
-  <button>Log in</button></form></div>`);
-  document.querySelector("#login form").onsubmit = e => {
-    e.preventDefault();
-    sessionStorage.setItem("user", e.target.n.value);
-    location.reload();
-  };
-}
-style.textContent += `
-#login form{background:linear-gradient(145deg,#d90429,#4a0010);border:1px solid #ff6b7a;color:#fff;box-shadow:0 0 40px #ff1f3d66}
-#login input,#login select{background:#fff;color:#111}
-#login button{background:#fff;color:#b0002a;width:100%}`;
