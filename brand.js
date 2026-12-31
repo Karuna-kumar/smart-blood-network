@@ -23,6 +23,14 @@ header b .kl{width:58px;height:40px}header b small{display:block;font-size:.7rem
 @keyframes fade{from{opacity:0}}@keyframes zoom{from{opacity:0;transform:scale(.25)}}@keyframes hover{50%{transform:translateY(-8px)}}
 @keyframes sweep{from{background-position:150% 0}to{background-position:-50% 0}}@keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @keyframes draw{from{stroke-dashoffset:700}}@keyframes float{to{transform:translateY(-100vh)}}
+.founders{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:700px;margin:auto}
+.founders .card{text-align:center;padding:22px;border-color:#00d9ff66;box-shadow:0 0 24px #3b82f644,0 0 40px #8b5cf633}
+.founders .reshma{border-color:#a855f7;box-shadow:0 0 30px #a855f788,0 0 50px #00d9ff44}
+.founders div{width:100%;max-width:240px;aspect-ratio:1;margin:auto;overflow:hidden;border-radius:24px;border:2px solid #00d9ff}
+.founders .reshma div{border-color:#a855f7}
+.founders img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}.founders .card:hover img{transform:scale(1.06)}
+.founders h3{margin:12px 0 2px}.founders span{color:#00d9ff}
+@media(max-width:600px){.founders{grid-template-columns:1fr}}
 </style>`);
 
 // Intro: once per browser session, skipped for reduced motion
@@ -59,9 +67,10 @@ if (auth) { new MutationObserver(brandAuth).observe(auth, { childList: true }); 
 
 function decorate() {
   if ((location.hash.slice(1) || "home") !== "home") return;
-  app.insertAdjacentHTML("beforeend", `<section><h2>Meet the Developers</h2><h3>Built with Innovation. Driven by Compassion.</h3>
+  const people = [["reshma","Reshma","Founder & Developer"],["karun","Karun","Co-Founder & Developer"]];
+  app.insertAdjacentHTML("beforeend", `<section><h2>Meet the Founders & Developers</h2><h3>Built with Innovation. Driven by Compassion.</h3>
   <p>KARESHMA is an innovative healthcare technology initiative developed by Karun and Reshma to connect hospitals, blood banks and eligible donors through a smarter blood availability network.</p>
-  <div class="devs">${["Karun","Reshma"].map(n=>`<div class="card"><div style="font-size:2rem">👩‍💻</div><b>${n}</b><br><span class="note">Co-Founder & Developer</span></div>`.replace("👩‍💻", n === "Karun" ? "👨‍💻" : "👩‍💻")).join("")}</div></section>`);
+  <div class="founders">${people.map(([f,n,r])=>`<article class="card ${f}"><div><img src="${f}.jpg" alt="Photo of ${n}" width="600" height="600" loading="lazy"></div><h3>${n}</h3><span>${r}</span></article>`).join("")}</div></section>`);
 }
 const base = show;
 show = () => { base(); decorate(); };
