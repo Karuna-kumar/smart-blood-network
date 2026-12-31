@@ -1,4 +1,8 @@
-# Smart Blood Availability Network
+# KARESHMA – Smart Blood Network
+
+> Two Minds. One Mission. Saving Lives.
+
+Built by Karun and Reshma.
 Team VISIONX, OpenVerse '26
 
 A prototype that helps hospitals find safe blood sources faster: stock first, then nearby donors.
